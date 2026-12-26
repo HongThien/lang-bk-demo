@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Làng BK — bản thử phố của một lớp</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#cfeefb;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#3b3355;touch-action:none;-webkit-user-select:none;user-select:none}
+  canvas#cv{display:block;width:100vw;height:100vh}
+  .o{position:fixed;background:rgba(255,255,255,.94);border-radius:14px;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+  #hud{left:8px;top:8px;padding:7px 10px;font-size:11px;line-height:1.45;min-width:200px;pointer-events:none;background:rgba(20,24,40,.78);color:#fff}
+  #hud b{font-size:18px}
+  #ok{display:inline-block;padding:1px 8px;border-radius:8px;font-weight:700;margin-left:6px}
+  #ten{left:50%;top:8px;transform:translateX(-50%);padding:7px 16px;text-align:center;pointer-events:none}
+  #ten b{font-size:16px} #ten small{display:block;font-size:11px;opacity:.7}
+  #top{position:fixed;right:8px;top:8px;display:flex;gap:6px}
+  #top button{height:34px;padding:0 12px;border:0;border-radius:10px;background:rgba(255,255,255,.94);font-size:12px;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+  #banDo{right:8px;top:50px;width:154px;height:132px}
+  #gio{left:8px;top:104px;padding:6px 12px;font-size:13px;font-weight:700}
+  #ctl{position:fixed;left:10px;bottom:12px;display:flex;gap:8px}
+  #ctl button{width:48px;height:48px;border:0;border-radius:14px;background:rgba(255,255,255,.94);font-size:22px;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+  #nut{position:fixed;right:22px;bottom:26px;min-width:170px;padding:16px 22px;border:0;border-radius:22px;background:#ff8fab;color:#fff;font-size:18px;font-weight:800;box-shadow:0 6px 0 #d9647f;display:none}
+  #nut.cho{background:#9aa3b5;box-shadow:0 6px 0 #6f7889}
+  #nut.gap{background:#ffb703;box-shadow:0 6px 0 #c98a00;transform:scale(1.12)}
+  #the{left:50%;bottom:96px;transform:translateX(-50%);width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 190px);overflow:auto;padding:14px 16px;display:none}
+  #the h3{margin:0 0 6px;font-size:17px} #the p{margin:0 0 12px;font-size:14px;line-height:1.5}
+  #the .hang{display:flex;gap:8px;flex-wrap:wrap}
+  #the button{border:0;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:700;background:#ffe5ec;color:#b3476a}
+  #the button.chinh{background:#ff8fab;color:#fff}
+  #bao{left:50%;top:64px;transform:translateX(-50%);padding:9px 16px;font-size:14px;font-weight:700;display:none;max-width:calc(100vw - 32px)}
+  #note{position:fixed;left:240px;bottom:14px;font-size:12px;background:rgba(255,255,255,.75);padding:5px 9px;border-radius:9px;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud" class="o">đang dựng…</div>
+<div id="ten" class="o"><b id="tenPho">Phố lớp 7A1</b><small id="tenPhu">bản thử · tên và việc đang làm là dữ liệu giả</small></div>
+<div id="top">
+  <button id="bNhe">Bản: …</button>
+  <button id="bSnap">📷</button>
+</div>
+<canvas id="banDo" class="o" width="154" height="132"></canvas>
+<div id="gio" class="o">🎣 Giỏ cá: 0</div>
+<div id="ctl">
+  <button id="bL" title="Xoay trái">⟲</button>
+  <button id="bR" title="Xoay phải">⟳</button>
+  <button id="bIn" title="Gần">＋</button>
+  <button id="bOut" title="Xa">－</button>
+</div>
+<div id="note">Chạm vào đất để đi · phím W A S D · E để làm việc đang hiện ở nút hồng</div>
+<div id="bao" class="o"></div>
+<div id="the" class="o"><h3></h3><p></p><div class="hang"></div></div>
+<button id="nut"></button>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"
+}}
+</script>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
