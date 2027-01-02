@@ -130,7 +130,7 @@ const staticParts = []
 for (const o of lo) {
   const P = []
   if (DEP && o.nha) { // bản đẹp: mảnh vườn có rào, cả lô là vật cản, vào nhà từ cổng
-    const d = DEP.lo(o, o.i === LO_TOI); o.nha.mai = d.mai; o.nha.tenNha = o.i === LO_TOI ? 'Gác Mầm' : o.nha.tenNha; o.cua = { x: d.cong, z: o.lan - 2.3 }
+    const d = DEP.lo(o); o.nha.mai = d.mai; o.nha.tenNha = d.ten; o.cua = { x: d.cong, z: o.lan - 2.3 }
     BIEN(P, d.cong + (d.cong > o.x ? -2.5 : 2.5), 1.75, o.lan - 2.95, 2.1, o.nha.tenNha, o.nha.chu + ' · ' + LOP, o.nha.bac); staticParts.push(gop(P))
     DEP.rai(o.x - 4.6, o.x + 4.6, o.lan - 18.4, o.lan - 14, 11, 900 + o.i)
     chan.push({ x0: o.x - 4.9, x1: o.x + 4.9, z0: o.lan - 13.2, z1: o.lan - 3.35 })

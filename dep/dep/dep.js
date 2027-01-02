@@ -1,6 +1,6 @@
 // ĐỒ HỌA CỦA "LÀNG BK, BẢN ĐẸP" (02/01/2027). main.js chỉ gọi vào đây khi mở bằng ?dep=1 hoặc trang có <html data-dep="1">;
 // không có cờ đó thì phố cũ chạy y như trước. Cách chơi, đường đi, khu chung vẫn là của main.js; file này chỉ lo HÌNH.
-//   Đẹp : nhà và cây dựng bằng Blender (design/gac-mam), gần thì bản nhiều chi tiết, xa thì bản nhẹ · khối của kho được bo cạnh (min.js) ·
+//   Đẹp : nhà và cây dựng bằng Blender (design/gac-mam, design/lang-nha), gần thì bản nhiều chi tiết, xa thì bản nhẹ · khối của kho được bo cạnh (min.js) ·
 //         cỏ, đường, mặt nước vẽ bằng shader · bóng đổ mềm, bóng khuất, màu ấm.
 //   Nhẹ : cùng bố cục, chỉ dùng bản nhẹ của nhà và cây, không bóng, không bo cạnh.
 import * as THREE from 'three'
@@ -10,18 +10,18 @@ import { rng, LAM_MIN } from '../kho/loi.js'
 import { lamMin, tronDau } from './min.js'
 
 const C = (h) => new THREE.Color(h)
-const TEN = ['House_GacMam', 'House_Tret', 'House_HaiTang', 'House_Tron', 'Plot_Grass', 'Tree_Orange', 'Tree_Banana', 'Bush_Round', 'Flowers_Daisy', 'Grass_Tuft', 'Strawberry_02_Leaf', 'Strawberry_03_Bloom', 'Strawberry_04_Ripe',
-  'Bed_Wood', 'FlowerBox_Hanging', 'Pot_Sprout', 'Fence_Segment', 'Fence_Post', 'Mailbox', 'PathStone', 'Trellis', 'Table', 'WateringCan', 'Lamp']
-export const MAI_DEP = ['#7fb52f', '#d8694a', '#4f97c9', '#e2a93a', '#9b6fbe', '#3fa596', '#dd7f97', '#5a74b4', '#b65a3e']
-const CUA_DEP = ['#95d88f', '#8fd0e8', '#f7d27a', '#f4a9a0', '#b9a5ea', '#8fdcc8']
-const TUONG_DEP = ['#ffebc5', '#fff3e0', '#fde0cf', '#e6f0e0', '#e4eef6', '#fbe3a8']
-// mái, cánh cửa, tường nhận màu riêng theo từng nhà: nhận ra phần đó bằng tỉ lệ màu gốc nướng ở đỉnh
+// Bố cục vườn của từng mẫu nhà (sinh bởi design/lang-nha/vao-game.mjs): { ten: [tên món], nha: { mã: { cong, do: [[món, x, y, cao, xoay, cỡ]] } } }
+const BC = await (await fetch(new URL('./bo-cuc.json', import.meta.url))).json()
+const TEN = [...new Set([...Object.keys(BC.nha), ...BC.ten, 'Tree_Orange', 'Tree_Banana', 'Tree_Xanh', 'Bush_Round', 'Flowers_Daisy', 'Grass_Tuft'])], LA_NHA = /^\d\d_/
+// bốn dòng đã dựng: tên và màu nhận diện (chấm trên bản đồ, mái hòm thư)
+const DONG = { '01_HienNang': ['Hiên Nắng', '#e2a93a'], '02_GacMam': ['Gác Mầm', '#7fb52f'], '03_VuonMay': ['Vườn Mây', '#4f97c9'], '04_TiemBo': ['Tiệm Bơ', '#dd7f97'] }
+// mái hòm thư nhận màu của dòng nhà: nhận ra phần đó bằng tỉ lệ màu gốc nướng ở đỉnh
 const GOC_MAU = [C('#89BF32'), C('#95D88F'), C('#FFEBC5')]
 function danhDau(g, co) {
   const c = g.attributes.color, n = c.count, a = new Float32Array(n)
-  if (co) for (let i = 0; i < n; i++) { // chỉ nhà và hòm thư: lá cây có dải màu đi ngang đúng tỉ lệ của mái
+  if (co) for (let i = 0; i < n; i++) { // chỉ hòm thư: lá cây có dải màu đi ngang đúng tỉ lệ của mái
     const r = c.getX(i), gg = c.getY(i), b = c.getZ(i)
-    for (let k = 0; k < 3; k++) { const o = GOC_MAU[k]; if (Math.abs(r * o.g - gg * o.r) < 0.008 * gg && Math.abs(b * o.g - gg * o.b) < 0.006 * gg) a[i] = k + 1 }
+    for (let k = 0; k < 3; k++) { const o = GOC_MAU[k]; if (Math.abs(r * o.g - gg * o.r) < 0.03 * gg && Math.abs(b * o.g - gg * o.b) < 0.02 * gg) a[i] = k + 1 }
   }
   g.setAttribute('aPhan', new THREE.BufferAttribute(a, 1)); return g
 }
@@ -46,18 +46,17 @@ async function taiHinh(ban) {
         if (!o.isMesh || !loc(o)) return
         const g = new THREE.BufferGeometry(), c0 = o.geometry.attributes.color, n = o.geometry.attributes.position.count, c = new Float32Array(n * 3), sang = /Bulb/.test(o.material.name) ? 2.2 : 1
         const p = new Float32Array(n * 3), q = new Float32Array(n * 3), p0 = o.geometry.attributes.position, q0 = o.geometry.attributes.normal
-        for (let i = 0; i < n; i++) { c.set([c0.getX(i) * sang, c0.getY(i) * sang, c0.getZ(i) * sang], i * 3); p.set([p0.getX(i), p0.getY(i), p0.getZ(i)], i * 3); q.set([q0.getX(i), q0.getY(i), q0.getZ(i)], i * 3) }
+        for (let i = 0; i < n; i++) { c.set([c0.getX(i) ** 2 * sang, c0.getY(i) ** 2 * sang, c0.getZ(i) ** 2 * sang], i * 3); /* màu trong GLB nén lưu căn bậc hai */ p.set([p0.getX(i), p0.getY(i), p0.getZ(i)], i * 3); q.set([q0.getX(i), q0.getY(i), q0.getZ(i)], i * 3) }
         g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(q, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3))
         g.setIndex(new THREE.BufferAttribute(new Uint32Array(o.geometry.index.array), 1)); g.applyMatrix4(o.matrixWorld); P.push(g)
       })
-      return danhDau(mergeGeometries(P, false), /^House|^Mailbox/.test(t))
+      return danhDau(mergeGeometries(P, false), /^Mailbox/.test(t))
     }
     H[t] = gom(() => true)
-    if (t === 'Tree_Orange') H.Tree_Xanh = gom((o) => !(/Fruit/.test(o.name) || /Fruit/.test(o.parent?.name || '')))
   }))
-  { const c = H.Plot_Grass.attributes.color; for (let i = 0; i < c.count; i++) if (c.getY(i) > c.getX(i) * 1.15) c.setXYZ(i, c.getX(i) * 0.84, c.getY(i) * 0.86, c.getZ(i) * 1.25) } // cỏ trong vườn hạ xuống cho liền màu với cỏ ngoài
+  for (const t of ['Plot_Grass', 'Plot_Vuon']) { const c = H[t].attributes.color; for (let i = 0; i < c.count; i++) if (c.getY(i) > c.getX(i) * 1.15) c.setXYZ(i, c.getX(i) * 0.84, c.getY(i) * 0.86, c.getZ(i) * 1.25) } // cỏ trong vườn hạ xuống cho liền màu với cỏ ngoài
   H.Tree_Hoa = nhuomLa(H.Tree_Xanh, '#ffa9c4'); H.Tree_Thu = nhuomLa(H.Tree_Xanh, '#f6b443')
-  for (const t of TEN) if (t.startsWith('House_')) H[t + '_G'] = lat(H[t])
+  for (const t of TEN) if (LA_NHA.test(t)) H[t + '_G'] = lat(H[t])
   return H
 }
 // một vật liệu cho mọi hình Blender; iMai / iCua / iTuong = màu riêng của từng bản đặt
@@ -71,7 +70,7 @@ function vatLieuNha(NHE) {
 }
 
 export async function taoDep({ NHE, scene, renderer, sun, hemi, R }) {
-  const [gan, xa] = await Promise.all([NHE ? null : taiHinh('nha'), taiHinh('pho')])
+  const xa = await taiHinh('pho') // phố hiện ngay bằng bản nhẹ, bản nhiều chi tiết tải ngầm rồi thế vào
   if (!NHE) LAM_MIN.f = lamMin
   const vl = vatLieuNha(NHE), dat = new Map() // tên hình → [{ m, x, z, mau }]
   const nhom = new THREE.Group(); scene.add(nhom)
@@ -83,38 +82,22 @@ export async function taoDep({ NHE, scene, renderer, sun, hemi, R }) {
   }
   const tiLe = (hex, k) => { const a = C(hex), b = GOC_MAU[k]; return new THREE.Vector3(a.r / b.r, a.g / b.g, a.b / b.b) }
 
-  // ── một lô nhà: mảnh vườn 10 × 10 có rào, cổng trước, nhà, cây, luống. Trả về chỗ cổng để main.js đặt điểm bấm.
-  const KIEU = ['House_GacMam', 'House_Tret', 'House_HaiTang', 'House_Tron'], CONG = [1.27, 1.2, -0.8, 0]
-  const CAO = 0.26, thuTu = [1, 2, 0, 3, 2, 0, 1, 3, 1, 2, 3, 1, 2, 0, 3, 1, 2, 3, 0, 1, 2, 3, 1, 0, 2, 1, 3, 2, 0, 1]
-  function lo(o, laToi) {
-    const r = rng(500 + o.i * 13), chon = (a) => a[Math.floor(r() * a.length)]
-    const k = laToi ? 0 : thuTu[o.i % thuTu.length], g = !laToi && r() < 0.5 ? -1 : 1
-    const mai = laToi ? MAI_DEP[0] : MAI_DEP[(o.i * 4 + Math.floor(o.i / 10)) % MAI_DEP.length]
-    const mau = [tiLe(mai, 0), tiLe(laToi ? CUA_DEP[0] : chon(CUA_DEP), 1), tiLe(laToi ? TUONG_DEP[0] : chon(TUONG_DEP), 2)]
-    const x0 = o.x, z0 = o.lan - 8.2, D = (t, x, z, ry = 0, s = 1, y = 0) => dAt(t, x0 + x * g, CAO + y, z0 + z, ry * g, s, mau)
-    dAt('Plot_Grass', x0, CAO, z0, 0, 1)
-    dAt(KIEU[k] + (g < 0 ? '_G' : ''), x0, CAO, z0 - 1.3, 0, 1, mau)
-    const cx = CONG[k], gl = cx - 0.875, gr = cx + 0.875
-    for (let x = -4.8, n = Math.round((gl + 4.8) / 0.649), d = (gl + 4.8) / n, i = 0; i < n; i++) D('Fence_Segment', x + d * (i + 0.5), 4.8)
-    for (let n = Math.round((4.8 - gr) / 0.649), d = (4.8 - gr) / n, i = 0; i < n; i++) D('Fence_Segment', gr + d * (i + 0.5), 4.8)
-    for (const s of [-1, 1]) { for (let i = 0; i < 15; i++) D('Fence_Segment', s * 4.8, 4.8 - 9.6 * (i + 0.5) / 15, Math.PI / 2); for (const z of [-4.8, 4.8]) D('Fence_Post', s * 4.8, z) }
-    for (const x of [gl, gr]) D('Fence_Post', x, 4.8)
-    for (const z of k === 0 ? [4.3, 4.72] : k === 1 ? [3.0, 3.55, 4.12, 4.7] : k === 2 ? [2.1, 2.75, 3.4, 4.05, 4.7] : [2.5, 3.05, 3.6, 4.15, 4.7]) D('PathStone', cx + (r() - 0.5) * 0.12, z, r() < 0.5 ? Math.PI : 0)
-    if (k === 0) { // Gác Mầm giữ đúng đồ đạc của bản thiết kế
-      D('Lamp', 0.1, 1.02, 0, 1, 4.405); D('Pot_Sprout', -0.38, 0.36, 0.35, 1, 2.195); D('FlowerBox_Hanging', -1.05, 1.66, 0, 1, 3.02)
-      D('Table', -1.04, 0.8); D('Pot_Sprout', -1.12, 0.86, -0.17, 1, 0.78); D('WateringCan', -0.42, 1.46, -0.42)
-    } else { D('Pot_Sprout', cx + (cx > 0 ? -0.95 : 0.95), k === 1 ? 1.45 : k === 2 ? 1.35 : 2.3, r() * 3, 1.05, k === 1 ? 0.36 : 0); D('WateringCan', cx + (cx > 0 ? -1.6 : 1.7), k === 1 ? 2.75 : 2.4, r() * 6) }
-    D('Mailbox', cx < 0.5 ? cx + 1.35 : cx - 1.3, 4.45)
-    const tx = cx < 0 ? 1 : -1 // bên rộng hơn của sân trước
-    const cay = k === 0 ? 'Tree_Orange' : chon(['Tree_Orange', 'Tree_Xanh', 'Tree_Hoa', 'Tree_Orange', 'Tree_Thu'])
-    D(cay, tx * 3.5, 2.3, r() * 6, 0.95 + r() * 0.15); D(k === 0 ? 'Tree_Banana' : chon(['Tree_Banana', 'Tree_Xanh', 'Tree_Hoa']), tx * (k === 3 ? 3.85 : 3.6), k === 0 ? -1.1 : -3.2, r() * 6, 0.95)
-    const bx = -tx * 3.55, luong = chon(['Strawberry_04_Ripe', 'Strawberry_03_Bloom', 'Strawberry_02_Leaf', 'Strawberry_04_Ripe'])
-    if (k === 0 || r() < 0.62) { for (const z of [3.05, 0.95]) { D('Bed_Wood', bx, z); D(luong, bx, z, r() * 6, 1, 0.195) } if (r() < 0.6 || k === 0) D('Trellis', bx, -0.35) }
-    else { D('Bush_Round', bx, 3.2, r() * 6, 1.05); for (let i = 0; i < 7; i++) D('Flowers_Daisy', bx + (r() - 0.5) * 1.7, 0.4 + r() * 2.2, r() * 6, 0.85 + r() * 0.4) }
-    for (const [x, z, s] of [[-tx * 3.8, -1.9, 0.95], [-tx * 3.6, -3.9, 1.12], [0.35, -4.2, 0.98], [tx * 3.0, 4.1, 0.9]]) if (Math.abs(x * 1 - cx) > 1.3 || z < 0) D('Bush_Round', x, z, r() * 6, s)
-    for (const [x, z] of [[-4.2, 3.9], [4.25, 4.15], [-2.4, 3.6], [2.5, 3.7], [-4.25, 0.3], [4.25, -0.9], [-2, -4.2], [2.2, -4.25]]) if (Math.abs(x - cx) > 1.1 || z < 0) D('Flowers_Daisy', x, z, r() * 6, 0.9 + r() * 0.3)
-    for (let i = 0; i < 8; i++) D('Grass_Tuft', (r() < 0.5 ? -1 : 1) * (3 + r() * 1.5), -4.3 + r() * 8.6, r() * 6, 0.8 + r() * 0.3)
-    return { mai, kieu: ['Gác Mầm', 'nhà trệt', 'nhà hai tầng', 'nhà mái nấm'][k], cong: x0 + cx * g, ten: ['Gác Mầm', 'Hiên Nắng', 'Ban Công Hoa', 'Nhà Nấm'][k] }
+  // ── một lô nhà: mảnh vườn 10 × 10 có rào, cổng trước, nhà, cây, luống, đúng bố cục của mẫu. Trả về chỗ cổng để main.js đặt điểm bấm.
+  // Lô xếp mẫu nào chỉ để NHÌN (bốn cấp của một dòng đứng liền nhau); chưa có luật nâng cấp, chờ Thùy chốt D11.
+  const CAO = 0.26, MAU = [
+    'H1', 'H2', 'H3', 'H4', 'G1', 'G2', 'G3', 'G4', 'V2', 'B2',
+    'B1', 'B2', 'B3', 'B4', 'H2', 'G1', 'V2', 'B3', 'G4', 'H1',
+    'B2', 'H3', 'V3', 'G3', 'V1', 'V1', 'V2', 'V3', 'V4', 'V1'], MA = { H: '01_HienNang', G: '02_GacMam', V: '03_VuonMay', B: '04_TiemBo' }
+  const daCo = new Set()
+  function lo(o) {
+    const r = rng(500 + o.i * 13), m = MAU[o.i], d = MA[m[0]], ma = `${d}_L${m[1]}`, N = BC.nha[ma]
+    const g = daCo.has(m) ? -1 : 1; daCo.add(m) // mẫu gặp lại lần hai thì soi gương cho khác
+    const mau = [tiLe(DONG[d][1], 0), G1, G1], x0 = o.x, z0 = o.lan - 8.2
+    const D = (t, x, z, ry = 0, s = 1, y = 0) => dAt(t, x0 + x * g, CAO + y, z0 + z, ry * g, s, mau)
+    D(ma + (g < 0 ? '_G' : ''), 0, 0)
+    for (const [k, x, y, cao, xoay, co] of N.do) D(BC.ten[k], x, -y, xoay * Math.PI / 180, co, cao)
+    for (let i = 0; i < 8; i++) D('Grass_Tuft', (r() < 0.5 ? -1 : 1) * (3.2 + r() * 1.3), -4.3 + r() * 8.2, r() * 6, 0.8 + r() * 0.3)
+    return { mai: DONG[d][1], cong: x0 + N.cong * g, ten: `${DONG[d][0]}, cấp ${m[1]}` }
   }
   // dải đất sau lô và lô trống: cây, bụi, hoa rải tự nhiên
   function rai(x0, x1, z0, z1, n, seed) {
@@ -172,18 +155,18 @@ export async function taoDep({ NHE, scene, renderer, sun, hemi, R }) {
 
   // ── dựng lưới: mỗi hình hai lưới (gần, xa); đổi chỗ nhìn thì chia lại. Không có máy quay nào nhìn thì không vẽ.
   const luoi = []
-  function xong() {
-    for (const [ten, ds] of dat) {
-      const lam = (H) => {
-        const g = new THREE.BufferGeometry(), h = H[ten]; for (const k in h.attributes) g.setAttribute(k, h.attributes[k]); g.setIndex(h.index)
-        for (const k of ['iMai', 'iCua', 'iTuong']) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(ds.length * 3), 3))
-        const m = new THREE.InstancedMesh(g, vl, ds.length); m.count = 0; m.frustumCulled = false; m.receiveShadow = !NHE
-        m.castShadow = !NHE && !/^(Grass_Tuft|PathStone|Flowers_Daisy|WateringCan|Strawberry|FlowerBox|Lamp|Pot_)/.test(ten); nhom.add(m); return m
-      }
-      luoi.push({ ds, nho: /^(Flowers|Bush|Fence)/.test(ten),  gan: gan && ten !== 'Grass_Tuft' ? lam(gan) : null, xa: lam(xa) })
-    }
-    chia(0, 0, 30, 0, true)
+  const lam = (H, ten, n) => {
+    const g = new THREE.BufferGeometry(), h = H[ten]; for (const k in h.attributes) g.setAttribute(k, h.attributes[k]); g.setIndex(h.index)
+    for (const k of ['iMai', 'iCua', 'iTuong']) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3))
+    const m = new THREE.InstancedMesh(g, vl, n); m.count = 0; m.frustumCulled = false; m.receiveShadow = !NHE
+    m.castShadow = !NHE && !/^(Grass_Tuft|PathStone|Flowers_Daisy|WateringCan|Strawberry|FlowerBox|Lamp|Pot_|Lettuce|Carrot)/.test(ten); nhom.add(m); return m
   }
+  function xong() {
+    for (const [ten, ds] of dat) luoi.push({ ten, ds, nho: /^(Flowers|Bush|Fence|Hedge)/.test(ten), gan: null, xa: lam(xa, ten, ds.length) })
+    chia(0, 0, 30, 0, true)
+    if (!NHE) tai.gan = taiHinh('nha').then((H) => { for (const l of luoi) if (l.ten !== 'Grass_Tuft') l.gan = lam(H, l.ten, l.ds.length); chia(cu.x, cu.z, cu.d, cu.y, true) })
+  }
+  const tai = { gan: null }
   let cu = { x: 1e9, z: 1e9, d: 0, y: 0 }
   function chia(x, z, d, yaw, ep) { // (x, z) = chỗ đang nhìn, d = máy quay xa bao nhiêu
     if (!ep && Math.hypot(x - cu.x, z - cu.z) < 2.5 && Math.abs(d - cu.d) < 3 && Math.abs(yaw - cu.y) < 0.2) return
@@ -249,5 +232,5 @@ export async function taoDep({ NHE, scene, renderer, sun, hemi, R }) {
     else if (bac === 2 && renderer.getPixelRatio() > 1) { renderer.setPixelRatio(1); co(innerWidth, innerHeight) }
     else if (bac === 3) bao('Máy hơi chậm với bản Đẹp. Em bấm nút đồ họa ở góc trên để sang bản Nhẹ nhé.')
   }
-  return { tronDau: NHE ? (g) => g : tronDau, nhom, lo, rai, cayRung, nen, xong, chia, khauVe, co, bongDo, tuChinh, TROI, uT, xoayBien, tren, ve: (camera) => { may.cp.render(); const a = renderer.autoClear; renderer.autoClear = false; renderer.render(tren, camera); renderer.autoClear = a }, get may() { return may } }
+  return { tai, tronDau: NHE ? (g) => g : tronDau, nhom, lo, rai, cayRung, nen, xong, chia, khauVe, co, bongDo, tuChinh, TROI, uT, xoayBien, tren, ve: (camera) => { may.cp.render(); const a = renderer.autoClear; renderer.autoClear = false; renderer.render(tren, camera); renderer.autoClear = a }, get may() { return may } }
 }
